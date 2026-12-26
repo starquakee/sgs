@@ -33,11 +33,17 @@
           <label><input type="radio" name="landlord-role" value="farmer"><span><strong>农民</strong><small>与队友并肩作战</small></span></label>
         </fieldset>
         <div class="setting-row">
-          <label id="count-setting">人数<select id="player-count"><option value="8">八人局</option><option value="6">六人局</option><option value="5">五人局</option></select></label>
+          <label id="count-setting">人数<select id="player-count"><option value="8">八人局</option><option value="7">七人局</option><option value="6">六人局</option><option value="5">五人局</option></select></label>
           <label id="identity-setting">你的身份<select id="identity"><option value="random">随机身份</option><option value="zhu">主公</option><option value="zhong">忠臣</option><option value="fan">反贼</option><option value="nei">内奸</option></select></label>
           <div id="team-setting" hidden><span>固定席位</span><strong>你在四号位 · 一号位是队友</strong></div>
         </div>
-        <p id="mode-summary" class="mode-summary"></p>
+        <div id="identity-lineup" class="identity-lineup" role="group" aria-label="本局身份人数" aria-live="polite" aria-atomic="true" hidden>
+          <span><b>主<span class="sr-only">公</span></b><strong id="count-zhu"></strong></span>
+          <span><b>忠<span class="sr-only">臣</span></b><strong id="count-zhong"></strong></span>
+          <span><b>反<span class="sr-only">贼</span></b><strong id="count-fan"></strong></span>
+          <span><b>内<span class="sr-only">奸</span></b><strong id="count-nei"></strong></span>
+        </div>
+        <p id="mode-summary" class="mode-summary" aria-live="polite"></p>
         <details id="landlord-rules" class="mode-rules" hidden><summary>地主的飞扬与跋扈</summary><p><strong>飞扬</strong>　判定阶段开始时，可弃两张手牌，清空自己的判定区。</p><p><strong>跋扈</strong>　准备阶段摸一张牌；出牌阶段可多使用一次杀，即通常所说的“双刀”。</p><p>地主先手，体力及体力上限各加一。</p></details>
         <label class="speed-label">AI 行动速度<select id="speed"><option value="normal">适中</option><option value="fast">快速</option></select></label>
     </aside>

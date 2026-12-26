@@ -147,6 +147,45 @@ async function lobby({local = storage(), session = storage(), fetcher, pending =
   };
 }
 
+test('identity lobby offers each native 5–8 player lineup and updates the public counts', async () => {
+  const options = html.match(/<select id="player-count">([\s\S]*?)<\/select>/)[1];
+  const counts = [...options.matchAll(/<option value="(\d+)"/g)].map(match => Number(match[1]));
+  assert.deepEqual(counts, [8, 7, 6, 5]);
+  const native = JSON.parse(await readFile(new URL('../../apps/core/game/config.json', import.meta.url), 'utf8'));
+  const app = await lobby(), e = app.elements;
+  for (const count of counts) {
+    e['player-count'].value = String(count);
+    e['player-count'].emit('change');
+    const roles = native.mode_config.identity.identity[count - 2];
+    for (const role of ['zhu', 'zhong', 'fan', 'nei']) {
+      assert.equal(Number(e[`count-${role}`].textContent), roles.filter(value => value === role).length);
+    }
+    assert.match(e['launch-mode'].textContent, new RegExp(`${count}人`));
+  }
+});
+
+test('seven-player identity setup survives reload, role and mode switches, and launch', async () => {
+  const local = storage({ 'sgs.settings.v1': JSON.stringify({ mode: 'identity', playerCount: 7, identity: 'zhong' }) });
+  const app = await lobby({ local }), e = app.elements;
+  assert.equal(Number(e['player-count'].value), 7);
+  assert.match(e['mode-summary'].textContent, /保护主公.*反贼.*内奸/);
+  for (const [role, goal] of [['random', /随机/], ['zhu', /反贼.*内奸/], ['fan', /击败主公.*内奸/], ['nei', /最后.*生存/]]) {
+    e.identity.value = role;
+    e.identity.emit('change');
+    assert.match(e['mode-summary'].textContent, goal);
+  }
+  for (const mode of ['versus', 'doudizhu', 'identity']) {
+    app.modes.find(button => button.dataset.mode === mode).emit('click');
+    assert.equal(e['identity-lineup'].hidden, mode !== 'identity');
+  }
+  assert.equal(e['launch-mode'].textContent, '身份军争 · 7人 · 内奸');
+  e['start-game'].onclick();
+  assert.equal(app.carrier().mode, 'identity');
+  assert.equal(app.carrier().identity, 'nei');
+  assert.equal(app.carrier().playerCount, 7);
+  assert.equal(JSON.parse(local.getItem('sgs.settings.v1')).playerCount, 7);
+});
+
 test('cached lobby returns preserve transient browsing and live settings/search, and allow one new launch per return', async () => {
   const app = await lobby(), e = app.elements;
   app.select('xianding:recent');

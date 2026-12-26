@@ -224,18 +224,38 @@ $('favorite-toggle').onclick = () => { if(!selected) return; favorites.has(selec
 $('close-dialog').onclick = () => $('info-dialog').close();
 $('info-dialog').addEventListener('click', event => { if(event.target === $('info-dialog')) { const r = event.target.getBoundingClientRect(); if(event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) event.target.close(); } });
 $('rules-button').onclick = () => showInfo('落座之前', '<p><strong>斗地主</strong>：三人对局，可自选地主或农民。地主先手，体力及上限加一；跋扈在准备阶段摸一张，出杀次数加一；十周年版飞扬可在判定阶段弃两张手牌，移除自己判定区全部牌。地主击败两名农民获胜；农民合力击败地主获胜。</p><p><strong>双人对抗</strong>：一、四号位同队，二、三号位同队。你固定四号位，一号位先手；沿用四号位保护与飞扬。</p><p><strong>身份军争</strong>：五至八人。主公与忠臣同队；反贼以击败主公为目标；内奸须成为最后的生存者。</p><ol><li>选择武将与玩法，再选择身份及 AI 速度。</li><li>点击手牌与合法目标，最后点击确定；选牌不发声，出牌和响应时播放卡牌语音。</li><li>选择杀后，能攻击的目标保持深色，不能选择的目标淡化。距离、坐骑和技能均由原引擎判定。</li><li>顶部“牌桌工具”可查看牌堆、托管或暂停。右键或长按武将可查看技能。</li></ol><p>所有单机模式禁用木牛流马。同名武将可能来自不同版本；“已收录”不代表已与官方规则逐项核验。</p>');
+// Public totals from game/config.json, normal identity without double spies or commoners.
+const identityLineups = {
+  5: { zhu: 1, zhong: 1, fan: 2, nei: 1 },
+  6: { zhu: 1, zhong: 1, fan: 3, nei: 1 },
+  7: { zhu: 1, zhong: 2, fan: 3, nei: 1 },
+  8: { zhu: 1, zhong: 2, fan: 4, nei: 1 },
+};
+const identityGoals = {
+  random: '开局随机分配身份，按各自目标取胜。',
+  zhu: '存活并消灭所有反贼和内奸。',
+  zhong: '保护主公，消灭所有反贼和内奸。',
+  fan: '击败主公，不让内奸独活。',
+  nei: '最后击败主公，成为唯一的生存者。',
+};
 function syncMode() {
   const teams = activeMode === 'versus', landlord = activeMode === 'doudizhu';
   $('mode-name').textContent = landlord ? '三人对局' : teams ? '四人对局' : '身份军争';
   document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.mode===activeMode)));
   $('identity-setting').hidden = teams || landlord;
   $('count-setting').hidden = teams || landlord;
+  $('identity-lineup').hidden = teams || landlord;
+  if (activeMode === 'identity') {
+    for (const [role, count] of Object.entries(identityLineups[$('player-count').value])) {
+      $(`count-${role}`).textContent = count;
+    }
+  }
   $('identity').disabled = teams || landlord;
   $('team-setting').hidden = !teams;
   $('landlord-setting').hidden = !landlord;
   $('landlord-rules').hidden = !landlord;
   const role = document.querySelector('[name="landlord-role"]:checked').value;
-  $('mode-summary').textContent = landlord ? role === 'landlord' ? '你是地主，击败两名农民即可获胜。' : '你是农民，与另一名农民合力击败地主。' : teams ? '一四同队，二三同队。击败敌方两人获胜。' : '选择自己的身份，其余席位由 AI 执掌。';
+  $('mode-summary').textContent = landlord ? role === 'landlord' ? '你是地主，击败两名农民即可获胜。' : '你是农民，与另一名农民合力击败地主。' : teams ? '一四同队，二三同队。击败敌方两人获胜。' : identityGoals[$('identity').value];
   $('start-label').textContent = landlord ? role === 'landlord' ? '以地主身份出战' : '以农民身份出战' : '整装出征';
   $('launch-mode').textContent = landlord ? `斗地主 · ${role === 'landlord' ? '地主' : '农民'}` : teams ? '双人对抗 · 四号位' : `身份军争 · ${$('player-count').value}人 · ${{random:'随机身份', zhu:'主公', zhong:'忠臣', fan:'反贼', nei:'内奸'}[$('identity').value]}`;
 }
@@ -353,7 +373,7 @@ try { savedSetup = JSON.parse(localStorage.getItem('sgs.settings.v1') || '{}'); 
 if (!savedSetup || typeof savedSetup !== 'object' || Array.isArray(savedSetup)) savedSetup = {};
 const initialSetup = normalizeLaunch(savedSetup);
 activeMode = initialSetup.mode;
-$('player-count').value = [5,6,8].includes(initialSetup.playerCount) ? initialSetup.playerCount : 8;
+$('player-count').value = activeMode === 'identity' ? initialSetup.playerCount : 8;
 $('identity').value = initialSetup.identity;
 document.querySelector(`[name="landlord-role"][value="${initialSetup.landlordRole}"]`).checked = true;
 syncMode();

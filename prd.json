@@ -39,8 +39,8 @@
         "JS 语法、相关测试、全部回归、生产构建、父会话浏览器检查和独立审查通过。"
       ],
       "priority": 2,
-      "passes": false,
-      "notes": "",
+      "passes": true,
+      "notes": "七人入口和恢复已补齐，所选玩法、各身份人数与目标同步显示。大厅 35 项、全量 377 项、生产构建和 3019 项 HTTP 校验通过，独立审查 R1 通过。",
       "ownedPaths": [
         "apps/core/sgs.html",
         "apps/core/sgs/lobby.js",
