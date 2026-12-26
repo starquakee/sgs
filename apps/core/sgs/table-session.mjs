@@ -88,6 +88,17 @@ export function installTableSession({ game, ui, lib, _status, hud, preferences, 
     autoButton.setAttribute('aria-pressed', String(!!_status.auto));
     autoButton.disabled = !!faultActions || !!_status.over || !!_status.paused2 || !ui.auto || ui.auto.classList.contains('hidden');
   }
+  // The native window handler treats every A/W as auto-play or Wuxie.
+  // Intercept on the way up, leaving target handlers and browser defaults intact.
+  listen(document, 'keydown', event => {
+    if (!/^[aw]$/i.test(event.key)) return;
+    const target = event.composedPath?.()[0] ?? event.target;
+    if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229 ||
+        event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+        target?.isContentEditable || /^(input|textarea|select)$/i.test(target?.tagName)) {
+      event.stopPropagation();
+    }
+  });
   listen(document, 'visibilitychange', visibility);
   visibility();
   return { refresh, dialogs, elapsedMs: pause.elapsedMs, navigate: depart, acquirePause: pause.acquire, setFaultActions(actions) {

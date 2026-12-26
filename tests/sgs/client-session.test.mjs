@@ -315,6 +315,45 @@ test('manual pause and leave/restart cancel retain choice; confirm navigates whi
   f.session.dispose(); await settle(); assert.equal(f.document.body.children.length, 0);
 });
 
+test('only intentional A/W reach the native window shortcuts while a table is mounted', () => {
+  const f = table(() => storage({ 'sgs.card-audio.enabled': 'false' }));
+  const selected = structuredClone(f.ui.selected), event = f._status.event;
+  const init = source('init/index.ts');
+  const handler = init.slice(init.indexOf('window.onkeydown = function'), init.indexOf('window.onbeforeunload = function'));
+  const window = {};
+  f.game.closePopped = () => {};
+  f.ui.menuContainer = { classList: { contains: name => name === 'hidden' } };
+  f.ui.auto.click = () => f.ui.click.auto.call(f.ui.auto);
+  let wuxieToggles = 0;
+  f.ui.wuxie = { style: {}, classList: { toggle() { wuxieToggles++; } } };
+  new Function('window', 'game', 'ui', 'document', handler)(window, f.game, f.ui, f.document);
+  function keydown(key, options = {}) {
+    let stopped = false;
+    const e = { key, target: f.document.body, ...options, stopPropagation() { stopped = true; },
+      preventDefault() { assert.fail('browser editing defaults must stay intact'); } };
+    f.document.emit('keydown', e);
+    if (!stopped) window.onkeydown(e);
+    return stopped;
+  }
+  for (const options of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true },
+    { repeat: true }, { isComposing: true }, { keyCode: 229 }, { defaultPrevented: true },
+    { target: new Node('INPUT') }, { target: new Node('TEXTAREA') }, { target: new Node('SELECT') },
+    { target: { isContentEditable: true } }]) {
+    keydown('a', options); keydown('W', options);
+    assert.equal(!!f._status.auto, false);
+    assert.equal(wuxieToggles, 0);
+  }
+  assert.equal(keydown('c', { ctrlKey: true }), false);
+  assert.equal(keydown('Escape', { isComposing: true }), false);
+  assert.equal(f._status.event, event); assert.equal(f._status.paused, true); assert.equal(f._status.paused2, false);
+  assert.deepEqual(f.ui.selected, selected);
+  keydown('w'); assert.equal(wuxieToggles, 1);
+  keydown('A'); assert.equal(f._status.auto, true); assert.equal(f._status.switched, true);
+  f.session.dispose();
+  assert.equal(f.document.listeners.get('keydown').size, 0);
+  keydown('w', { repeat: true }); assert.equal(wuxieToggles, 2);
+});
+
 test('visible auto control delegates to real native auto and respects paused/hidden/over guards', async () => {
   const f = table(); f.autoButton.emit('click');
   assert.equal(f._status.auto, true); assert.equal(f._status.switched, true); assert.equal(f._status.paused, false);
