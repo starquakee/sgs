@@ -220,7 +220,23 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   [[ -f "$PROGRESS_FILE" ]] || { echo "Error: missing $PROGRESS_FILE" >&2; exit 1; }
   [[ -d "$ARCHIVE_DIR" ]] || { echo "Error: missing $ARCHIVE_DIR" >&2; exit 1; }
   [[ -f "$PROMPT_FILE" ]] || { echo "Error: missing $PROMPT_FILE" >&2; exit 1; }
-  validate_agent
+  for role in coder reviewer fixer; do
+    [[ -s "$SCRIPT_DIR/prompts/$role.md" ]] || { echo "Missing $role prompt" >&2; exit 1; }
+  done
+  [[ -x "$SCRIPT_DIR/validate.sh" && -x "$SCRIPT_DIR/final-validation.sh" ]] || exit 1
+  if grep -q 'final validation has not been configured' "$SCRIPT_DIR/final-validation.sh"; then exit 1; fi
+  node -e '
+    const {userStories: stories} = require("./prd.json");
+    const ids = new Set();
+    if (!Array.isArray(stories) || !stories.length) throw Error("Missing stories");
+    for (const story of stories) {
+      if (!story.id?.trim() || ids.has(story.id) || !Number.isFinite(story.priority) ||
+          typeof story.passes !== "boolean") throw Error("Invalid story: " + story.id);
+      ids.add(story.id);
+    }
+  '
+  # Supervised mode uses the host's workers, without launching a local agent CLI.
+  if [[ "$AGENT" != native || -n "$AGENT_COMMAND" ]]; then validate_agent; fi
 
   echo "Dry run OK"
   exit 0

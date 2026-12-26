@@ -1,175 +1,82 @@
 {
-  "project": "SGS 全量排查与逐项质量优化",
-  "branchName": "codex/sgs-quality-audit",
-  "description": "逐项修复静态与测试审计核实的13组部署门禁、对比度、遮挡、座次、键盘焦点、布局及异常堆栈缺陷，每项独立验证并推送 sgs/main",
+  "project": "SGS 选局与实战操作优化",
+  "branchName": "codex/sgs-playability",
+  "description": "防止误托管，补齐身份局选局信息，改善点将搜索。",
+  "scope": "sgs",
+  "commitFormat": "{type}({scope}): {title}",
   "userStories": [
     {
-      "id": "OPT-01",
-      "title": "修复部署校验漏检与跨平台CRLF测试失败",
-      "description": "将全部sgs产物与生产核心Vite chunk纳入verify-deployment校验，并兼容catalog.test.mjs跨平台CRLF换行比对",
+      "id": "PLY-01",
+      "title": "保护牌桌的托管和无懈快捷键",
+      "description": "作为玩家，我希望全选、输入文字或长按按键时，不会意外把当前选择交给 AI。",
       "acceptanceCriteria": [
-        "verify-deployment.mjs的deploymentInventory()覆盖apps/core/sgs下全部发布脚本/样式/清单/资源及dist-sgs根目录核心chunk(runtime.js/index2.js/noname2.js等)",
-        "tests/sgs/catalog.test.mjs规范化committed换行符后严格比对，Node 22下全部测试0失败",
-        "tests/sgs/deployment.test.mjs补充全量sgs文件与root chunk失败回归，build.mjs与verify-deployment.mjs全通过"
+        "仅在 SGS 牌桌阻止带修饰键、重复、组合输入、编辑控件或已取消的 A/W 传给原生窗口快捷键，保留默认编辑操作、其他按键及正常单按。",
+        "复用牌桌监听器清理流程，销毁后不拦截。测试覆盖边界及正常路径，保留原生按钮、选牌与暂停。",
+        "静音在开局按 Ctrl+A 仍可换牌、开始，选牌时不误提交，主动托管仍可用。",
+        "JS 语法、相关测试、全部回归、生产构建、父会话浏览器检查和独立审查通过。"
       ],
       "priority": 1,
-      "passes": true,
-      "notes": "Expanded verify-deployment.mjs to inventory all 67 non-portrait/non-audio files under apps/core/sgs/ plus core Vite dist root chunks (noname.js, noname2.js, index2.js, noname.css, browser.js, runtime.js) with Vue scope-ID normalization across Windows/Linux builds, and normalized CRLF on committed catalog/coverage checks in catalog.test.mjs. Node 22 full suite 366/366 passed (0 fail); production build.mjs passed native-build (3/3) and verify-deployment.mjs (3019 assets, 453 audio / 31,948,365 B, 2491 portraits)."
+      "passes": false,
+      "notes": "",
+      "ownedPaths": [
+        "apps/core/sgs/table-session.mjs",
+        "tests/sgs/client-session.test.mjs"
+      ],
+      "dependsOn": [],
+      "validationCommands": [
+        "node --test tests/sgs/client-session.test.mjs"
+      ],
+      "commitType": "fix"
     },
     {
-      "id": "OPT-02",
-      "title": "修复暖纸点将台悬停与空态文字低对比度缺陷",
-      "description": "清除lobby.css全局浅黄#edcd90悬停污染并提升暖纸按钮、链接及空态/加载文案对比度",
+      "id": "PLY-02",
+      "title": "补齐身份局人数并展示阵容和胜利条件",
+      "description": "作为玩家，我希望选局时能看清所选玩法、双方人数和自己的获胜条件，七人局也能直接开。",
       "acceptanceCriteria": [
-        "lobby.css/lobby-layout.css/settings.css/records.css不再将浅色纸面按钮/链接悬停态设为#edcd90，深色底面控件保持浅色高对比度悬停",
-        ".loading/.empty与.empty button采用深暖棕高对比度配色",
-        "Node 22全量测试、生产构建与1280x720及390x844静音浏览器悬停/空态视觉核验通过"
+        "五至八人连续可选，已存七人局恢复和开局交接一致。二对二和斗地主配置不变。",
+        "用暖棕木色和清晰选中标记突出当前玩法。在身份局用紧凑阵容列展示主、忠、反、内人数及随身份变化的目标，依据原生普通模式，随机身份不预判。",
+        "用锁定配置核对四种人数，静音验证七人原生桌、切换玩法、桌面与窄屏无裁切。",
+        "JS 语法、相关测试、全部回归、生产构建、父会话浏览器检查和独立审查通过。"
       ],
       "priority": 2,
-      "passes": true,
-      "notes": "Scoped #edcd90 hover in lobby.css strictly to .masthead; updated .loading/.empty (#5c3f26) and .empty button (#6b3416 / #dfc9a6, hover #3c1f0e / #d2b88e), plus explicit dark warm-brown hover rules across lobby.css, lobby-layout.css, settings.css, and records.css. Node 22 full suite 366/366 passed, production build.mjs passed 3019 assets, and muted browser verification at 1280x720 and 390x844 confirmed legible light-paper & masthead hovers, empty-search state recovery, muted sound checkbox, zero horizontal overflow, and zero console/network errors."
+      "passes": false,
+      "notes": "",
+      "ownedPaths": [
+        "apps/core/sgs.html",
+        "apps/core/sgs/lobby.js",
+        "apps/core/sgs/lobby-layout.css",
+        "tests/sgs/lobby.test.mjs"
+      ],
+      "dependsOn": [],
+      "validationCommands": [
+        "node --test tests/sgs/lobby.test.mjs"
+      ],
+      "commitType": "feat"
     },
     {
-      "id": "OPT-03",
-      "title": "修复人类主动技能按钮遮挡下方装备栏",
-      "description": "将.sgs-skill-control移至人类头像左侧预留空置通道，消除与头像内中下部.equips的遮挡与点击拦截",
+      "id": "PLY-03",
+      "title": "点将搜索优先显示武将本名与初始技能",
+      "description": "作为玩家，我希望搜到目标武将后能分清谁拥有该技能，谁只是说明中提到。",
       "acceptanceCriteria": [
-        "table.css将.sgs-skill-control锚定在player[data-position='0']左侧--sgs-equip-w空置区",
-        "1280x720与1024x640静音浏览器验证主动技能按钮、装备栏、手牌区与主控制区边界零重叠且均可正常点击"
+        "默认点将台内按准确名字或 ID、准确初始技能名、名称部分匹配、其余命中依次排列，保留同级原顺序与原有结果集。",
+        "准确技能命中给出简洁可读提示，避免压住姓名、评分和画像。清空搜索撤销提示。保留显式评分排序、收藏与最近顺序、过滤、已选武将、键盘和输入法行为。",
+        "静音实测龙胆、关羽、正文命中、清除和切换评分排序。核验桌面与窄屏。",
+        "JS 语法、相关测试、全部回归、生产构建、父会话浏览器检查和独立审查通过。"
       ],
       "priority": 3,
-      "passes": true,
-      "notes": "Anchored .sgs-skill-control to left: calc(100% + 8px), width: var(--sgs-equip-w), bottom: calc(-1 * var(--sgs-hand-h) + var(--sgs-skill-row,0) * 34px + 8px) in table.css so it sits cleanly above .sgs-sort-hand (6px gap) and 14.8px left of player[data-position='0']. Node 22 full suite 366/366 passed, production build.mjs passed 3019 assets, and muted browser verification (界孙权 Landlord Turn 1 with equipped ♠2 藤甲 + 制衡) confirmed zero bounding-box overlap and full click/right-click interactivity at both 1280x720 and 1024x640."
-    },
-    {
-      "id": "OPT-04",
-      "title": "修复身份局座次编号错误",
-      "description": "身份局改用原生getSeatNum()及主公顺位计算座次，修复人类主公被错标为末号位的问题",
-      "acceptanceCriteria": [
-        "runtime.js抽离并调用resolveSeatNumber()，优先使用player.getSeatNum()并在缺失时按主公顺位回退",
-        "2v2(1+4 vs 2+3)与斗地主(1/2/3)座次保持不变，新增覆盖8人身份局的Node单元测试",
-        "Node 22全量测试、生产构建与静音8人身份局浏览器座次核验通过"
+      "passes": false,
+      "notes": "",
+      "ownedPaths": [
+        "apps/core/sgs/lobby.js",
+        "apps/core/sgs/lobby-layout.css",
+        "apps/core/sgs/roster-filters.mjs",
+        "tests/sgs/lobby.test.mjs"
       ],
-      "priority": 4,
-      "passes": true,
-      "notes": "Extracted resolveSeatNumber() in team-mode.mjs and wired into runtime.js: retains sgsSeat for 2v2/Doudizhu, uses native player.getSeatNum() in Identity mode, and falls back to Lord-relative turn order during opening mulligan before phaseLoop sets seatNum. Focused team-mode 6/6 and Node 22 full suite 367/367 passed; build.mjs passed 3019 assets; muted 8-player Identity browser checks confirmed Lord human = '一号位 · 你' (1..8) and Rebel human with Lord at pos 2 = '七号位 · 你' (1..8 in turn order) in both mulligan and Turn 1."
-    },
-    {
-      "id": "OPT-05",
-      "title": "修复点将台加载前翻页异常与键盘快捷键劫持",
-      "description": "加载前禁用翻页按钮并钳位页码下界，修复全局PageUp/PageDown劫持滚动与Escape优先顺序",
-      "acceptanceCriteria": [
-        "sgs.html默认disabled #previous与#next；lobby.js钳位currentPage>=1并防护!catalog",
-        "onKeyDown过滤ctrl/meta/alt修饰键，modalOpen()优先于#more-filters的Escape关闭，PageUp/PageDown避让#skill-list/#battle-settings及窄屏页面滚动",
-        "新增lobby.test.mjs回归用例，Node 22测试、构建与静音浏览器验证通过"
+      "dependsOn": [],
+      "validationCommands": [
+        "node --test tests/sgs/lobby.test.mjs"
       ],
-      "priority": 5,
-      "passes": true,
-      "notes": "Set initial disabled on #previous/#next in sgs.html and during init(), added !catalog guard and Math.max(1, ...) clamp in lobby.js, filtered ctrl/meta/alt modifiers, checked modalOpen() before #more-filters Escape, and restricted PageUp/PageDown pagination to desktop >=1000px outside #skill-list/#battle-settings/dialog. Upgraded lobby.test.mjs harness to preserve Node.prototype document event listeners; all 31/31 lobby tests and 368/368 full tests pass, build.mjs 3019 assets pass, and muted browser verified #skill-list PageDown scrolling, Control+PageUp passthrough, 800x844 PageUp passthrough, and Escape handling (0 console/network errors)."
-    },
-    {
-      "id": "OPT-06",
-      "title": "修复bfcache后退导致战绩开局卡死、弹窗滚动残留与事件泄漏",
-      "description": "bfcache返回时关闭/复位滞留战绩弹窗并更新记录，重置信息弹窗滚动位置并清理具名resize监听",
-      "acceptanceCriteria": [
-        "restoreLobby()在pageshow恢复时关闭滞留的records弹窗，避免[data-launch]因navigating=true永久禁用",
-        "showInfo()重置#dialog-content.scrollTop=0，具名onResize在leaveLobby()中移除",
-        "新增lobby.test.mjs bfcache战绩开局回归测试，Node 22测试、构建与静音浏览器验证通过"
-      ],
-      "priority": 6,
-      "passes": true,
-      "notes": "Closed stale records dialog on persisted pageshow in restoreLobby(), reset #dialog-content.scrollTop=0 in showInfo(), and moved window resize handler to named onResize cleaned up in leaveLobby(). 32/32 lobby tests and 369/369 full Node 22 tests pass; build.mjs 3019 assets pass; muted browser verified #info-dialog top reset after bottom-scrolled rules dialog, completed real native surrender match into Local Records, launched from Local Records, navigated Back via goBack() confirming stale records dialog closed, reopened Local Records with enabled [data-launch] and successfully relaunched."
-    },
-    {
-      "id": "OPT-07",
-      "title": "修复点将台桌面双行高度溢出、随机点将滚动定位与540px列数错配",
-      "description": "收紧桌面名册头部垂直间距使1280x720与1024x640双行不溢出，修复随机点将保留旧scrollTop及540px边界8/9张错配",
-      "acceptanceCriteria": [
-        "1280x720与1024x640(含开启/关闭隐藏老武将)下#general-grid双行8卡完整展示且无内部纵向溢出",
-        "#random-general切页选将后复位滚动并对齐选中卡片；pageSize()使用innerWidth<=540?9:8",
-        "新增lobby.test.mjs回归测试，Node 22测试、构建与1280/1024/540静音浏览器验证通过"
-      ],
-      "priority": 7,
-      "passes": true,
-      "notes": "Compacted desktop/1024px lobby-layout.css vertical spacing so 2 rows of cards fit cleanly inside #general-grid with zero internal overflow at 1280x720 (8 cards, 2x4) and 1024x640 (6 cards, 2x3 with #hide-old both OFF and ON), updated pageSize() to innerWidth <= 540 ? 9 : 8, and updated #random-general to reset #general-grid.scrollTop = 0 and call scrollIntoView({ block: 'nearest' }). Added regression assertions in tests/sgs/lobby.test.mjs (32/32 pass); full Node 22 suite 369/369 pass; build.mjs 3019 assets pass; muted browser verified 1280x720, 1024x640 (#hide-old off/on), #random-general visibility, and 540x800 (9 cards, 3x3) with 0 console/network errors."
-    },
-    {
-      "id": "OPT-08",
-      "title": "修复战绩弹窗窄屏裁切与筛选芯片丢失键盘焦点",
-      "description": "确保战绩弹窗底部操作栏在窄屏/矮屏可见不被挤出，切换玩法筛选芯片时保留按钮焦点",
-      "acceptanceCriteria": [
-        "records-dialog.mjs复用或精确恢复模式筛选芯片焦点，不因list()重绘丢失焦点",
-        "records.css与弹窗结构保证390x667与640x420下底部关闭按钮不被裁切且列表可滚动",
-        "新增battle-records.test.mjs焦点回归，Node 22测试、构建与多视口静音浏览器验证通过"
-      ],
-      "priority": 8,
-      "passes": true,
-      "notes": "Wrapped .sgs-record-summary, .sgs-record-filters, and .sgs-record-content inside <section class=\"sgs-record-body\"> in records-dialog.mjs and updated records.css so only .sgs-record-body absorbs dialog height constraints while h2/status/.sgs-dialog-actions stay pinned and unclipped (with compact padding and single-container body scroll under max-width: 540px or max-height: 580px). Reused the 4 mode-filter buttons inside list() instead of replaceChildren() so keyboard focus remains intact across filter switches. Added battle-records.test.mjs test (11/11 pass); full Node 22 suite 370/370 pass; build.mjs 3019 assets pass; muted browser verified 1280x720, 390x667, and 640x420 list/detail bounding boxes unclipped plus Tab/Enter filter focus retention."
-    },
-    {
-      "id": "OPT-09",
-      "title": "修复“收藏/最近”切回污染版本范围及缺失势力译名",
-      "description": "切入收藏或最近列表后返回点将台时准确还原原有版本范围，并补全western/devil势力中文名称",
-      "acceptanceCriteria": [
-        "点击#favorites或#recent-generals再返回#all-generals时，保留进入前的version范围且不残留多余全部版本筛选标签",
-        "factionNames补全western:'西'与devil:'魔'",
-        "新增lobby.test.mjs回归用例，Node 22测试、构建与静音浏览器验证通过"
-      ],
-      "priority": 9,
-      "passes": true,
-      "notes": "Saved savedVersion when switching from #all-generals into #favorites or #recent-generals and restored it when returning to #all-generals (clearing savedVersion on reset(), #version change, or removing the version chip) so no stray '全部版本' filter chip remains. Added western: '西' and devil: '魔' to factionNames in apps/core/sgs/lobby.js. Added regression test in tests/sgs/lobby.test.mjs (33/33 pass); full Node 22 suite 371/371 pass; 3/3 native-build and build.mjs 3019 assets pass; muted browser verified default target and decade version round-trips through favorites/recent back to all-generals plus real '西' (凯撒) and '魔' (魔曹操/★魔姜维) labels with 0 console/network errors."
-    },
-    {
-      "id": "OPT-10",
-      "title": "修复紧凑桌面公共状态标签、目标提示溢出与窄屏队友手牌失效规则",
-      "description": "消除1024x640斗地主/8人局标签压字与目标提示溢出，修复650px以下队友手牌布局规则优先级",
-      "acceptanceCriteria": [
-        "table-reference.css使1024x640斗地主与7/8人局.sgs-public-states避让身份徽章和人类装备栏",
-        "table.css缩窄7/8人局.sgs-target-hint以完整容纳'可选目标'，并将@media(max-width:650px)队友手牌规则提升至覆盖后文声明",
-        "Node 22全量测试、构建与1024x640及640x720静音浏览器验证通过"
-      ],
-      "priority": 10,
-      "passes": true,
-      "notes": "Updated table-reference.css to position .sgs-landlord and 7/8-player .sgs-public-states cleanly below the identity badge clear of .identity/.name/human .equips, added compact 7/8-player .sgs-target-hint sizing in table.css so target prompts fit inside 100px portraits without right-edge overflow, and moved @media (max-width: 650px) teammate-hand positioning to the bottom of table.css with .sgs-game #window #arena specificity while retaining the slim vertical 5-row+ellipsis layout. Full Node 22 suite 371/371 pass; 3/3 native-build and build.mjs 3019 assets pass; muted browser verified 1024x640 8-player Identity (.sgs-target-hint 76px inside 107.2px portrait), 1024x640 Doudizhu (.identity/.equips unobstructed), and 640x720 2v2 (.sgs-teammate-hand below seat 1, zero overlap with seat 0, hover detail inside viewport) with 0 console errors."
-    },
-    {
-      "id": "OPT-11",
-      "title": "修复拖牌指示线缩放偏移与拖牌高亮阴影失效",
-      "description": "将拖牌指示线挂载至documentElement脱离body缩放包含块，并提高拖牌态阴影样式权重",
-      "acceptanceCriteria": [
-        "card-drag.mjs将line挂载至document.documentElement(缺失时回退document.body)且清理无残留",
-        "table.css提高[data-sgs-dragging='true']选择器权重并置于.selected之后",
-        "新增card-selection.test.mjs回归用例，Node 22测试、构建与860x640/1280x720静音浏览器验证通过"
-      ],
-      "priority": 11,
-      "passes": true,
-      "notes": "Updated apps/core/sgs/card-drag.mjs to mount .sgs-card-drag-line on (document.documentElement || document.body) outside Noname's CSS-scaled body, moved [data-sgs-dragging='true'] after .selected with matching specificity in apps/core/sgs/table.css, and added transition: none !important on .sgs-card-drag-line to prevent layout.css div transitions from lagging cursor tracking. Updated existing assertions and added documentElement cleanup/alignment test in tests/sgs/card-selection.test.mjs (35/35 pass); full Node 22 suite 372/372 pass; 3/3 native-build and build.mjs 3019 assets pass; muted browser verified 1280x720 and 860x640 (0.4x body transform) exact viewport alignment, lifted gold highlight, empty cancel, and direct drop commits (final_step_16.png) with 0 console errors."
-    },
-    {
-      "id": "OPT-12",
-      "title": "修复牌桌说明按钮暂停态卡死与载入失败页无限转圈",
-      "description": "同步武将/卡牌说明按钮的paused2禁用状态，并在加载失败态停止旋转动画",
-      "acceptanceCriteria": [
-        "table-actions.mjs在每次refresh()同步已有generalEntries与cardEntries按钮的disabled状态",
-        "loading.mjs在fail()设置root.dataset.state='failed'，loading.css在失败态隐藏并停止h2::before动画",
-        "新增table-actions.test.mjs与loading.test.mjs回归用例，Node 22全量测试、构建与静音验证通过"
-      ],
-      "priority": 12,
-      "passes": true,
-      "notes": "Stored node references inside generalEntries and card entries in apps/core/sgs/table-actions.mjs and synced disabled = !!_status.paused2 on every refresh() even when player/card lists remain unchanged. Added root.dataset.state ('loading' -> 'failed' / 'ready') in apps/core/sgs/loading.mjs and hid/stopped h2::before spinner animation under [data-state='failed'] in apps/core/sgs/loading.css. Added regression tests in tests/sgs/table-actions.test.mjs and tests/sgs/loading.test.mjs (25/25 focused pass); full Node 22 suite 373/373 pass; 3/3 native-build and build.mjs 3019 assets pass; muted browser verified loading state, sgs/loading.css 200 OK rule, 牌桌工具 武将说明/卡牌说明 enabled pre- and post-暂停/继续, readable intro popovers, and 0 console errors (final_step_24.png)."
-    },
-    {
-      "id": "OPT-13",
-      "title": "修复问题报告堆栈正则路径污染与生产包堆栈缺失",
-      "description": "修复problem-report.mjs从外层工作区目录名sgs/贪婪匹配及漏掉生产根bundle chunk的问题",
-      "acceptanceCriteria": [
-        "summarizeProblem()规范剥离query/hash，提取最右侧有效运行时路径且兼容生产根目录runtime.js/index2.js/noname2.js等chunk",
-        "Linux/Windows工作区路径均不污染堆栈帧，新增problem-report.test.mjs回归用例",
-        "Node 22全量测试、构建、deployment校验与静音音频校验全通过"
-      ],
-      "priority": 13,
-      "passes": true,
-      "notes": "Added extractRuntimeFile(raw) in apps/core/sgs/problem-report.mjs stripping ?query/#hash and normalizing backslashes to extract only the rightmost runtime module path (restricting sgs/ to flat runtime filenames so outer workspace /sgs/ directories never leak) or Vite production root bundles (runtime.js, index*.js, noname*.js, browser.js, etc.), applied across stack lines (up to 8 valid frames) and location.filename. Added regression test in tests/sgs/problem-report.test.mjs covering Linux/Windows workspace paths, query/hash URLs, production root chunks, and extension/script exclusions (12/12 combined problem-report + runtime-errors pass); full Node 22 suite passed, build.mjs 3019 assets passed, verify-deployment.mjs on http://127.0.0.1:8083 passed (3019 assets), and verify-card-audio.mjs passed (453 audio files decoded cleanly)."
+      "commitType": "feat"
     }
   ]
 }
