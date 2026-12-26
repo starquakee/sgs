@@ -87,6 +87,10 @@
 .lobby-client .card-hp { right: 7px; }
 .lobby-client .card-faction { left: 7px; }
 .lobby-client .card-pack { left: 7px; font-size: 10px; }
+.lobby-client .card-pack.skill-hit {
+  bottom: 8px; max-width: calc(100% - 46px); padding: 0 3px; border-radius: 2px;
+  font: 600 11px/16px var(--sgs-font-body); color: #482811; background: #f6d6a6; text-shadow: none;
+}
 .lobby-client .pagination { margin: 6px 0; gap: 18px; }
 .lobby-client .pagination button { min-height: 34px; }
 .lobby-client .coverage-note { padding: 8px 0 0; font-size: 11px; line-height: 1.6; }

@@ -57,17 +57,39 @@ function toast(message) {
 function eligible(character) {
   return inBrowseScope(character, $('version').value) && (!hideOld || !isOldGeneral(character));
 }
-function list() {
-  const query = searchQuery.trim().toLocaleLowerCase();
+const searchIndex = new WeakMap();
+const normalizedQuery = () => searchQuery.trim().toLocaleLowerCase();
+function indexCharacter(c) {
+  const fields = [c.name, c.id, ...(c.searchAliases || []), ...c.skills.flatMap(s =>
+    [s.name, s.help?.text || s.description, ...(s.help?.terms || []).map(t => t.name)])];
+  searchIndex.set(c, {
+    full: text(fields.join(' ')).toLocaleLowerCase(),
+    name: text(c.name).toLocaleLowerCase(), display: displayName(c.name).toLocaleLowerCase(), id: c.id.toLocaleLowerCase(),
+    skills: new Map(c.skills.map(s => [text(s.name).toLocaleLowerCase(), text(s.name)])),
+  });
+}
+function list(query = normalizedQuery()) {
   const recentKeys = recent.keys();
   const source = collection === 'recent' ? recentKeys.map(key => catalog.characters.find(c => c.key === key)) : catalog.characters;
-  return source.filter(c => eligible(c) && (browsePack === 'all' || c.browsePack === browsePack) && (collection !== 'favorites' || favorites.has(c.key)) && (faction === 'all' || c.faction === faction || c.factions.includes(faction)) && ($('pack').value === 'all' || c.pack === $('pack').value) && (!query || c.searchText.includes(query)))
-    .sort((a, b) => compareOfficialRatings(a, b, ratingPreference.scope, ratingPreference.order));
+  const results = source.filter(c => eligible(c) && (browsePack === 'all' || c.browsePack === browsePack) && (collection !== 'favorites' || favorites.has(c.key)) && (faction === 'all' || c.faction === faction || c.factions.includes(faction)) && ($('pack').value === 'all' || c.pack === $('pack').value) && (!query || searchIndex.get(c).full.includes(query)));
+  if (ratingPreference.order !== 'default') return results.sort((a, b) => compareOfficialRatings(a, b, ratingPreference.scope, ratingPreference.order));
+  if (!query || collection !== 'all') return results;
+  // Partition after filtering so each tier keeps its original pack and edition order.
+  const exact = [], skilled = [], partial = [], other = [];
+  for (const c of results) {
+    const entry = searchIndex.get(c);
+    if (entry.name === query || entry.display === query || entry.id === query) exact.push(c);
+    else if (entry.skills.has(query)) skilled.push(c);
+    else if (entry.name.includes(query)) partial.push(c);
+    else other.push(c);
+  }
+  return exact.concat(skilled, partial, other);
 }
 function render(resetScroll = false) {
   if (!catalog || !portraits) return;
   const scrollTop = $('general-grid').scrollTop;
-  const results = list(), size = pageSize(), pages = Math.max(1, Math.ceil(results.length / size));
+  const query = normalizedQuery();
+  const results = list(query), size = pageSize(), pages = Math.max(1, Math.ceil(results.length / size));
   const focusedKey = document.activeElement?.closest?.('.general-card')?.dataset.key;
   if (size !== lastPageSize && focusedKey) {
     const index = results.findIndex(character => character.key === focusedKey);
@@ -96,7 +118,16 @@ function render(resetScroll = false) {
   const selectedScore = ratingValue(selected, ratingPreference.scope);
   $('rating-detail').textContent = selectedScore === null ? '此版本评分待收录 · 查看说明 ↗' : `${ratingScopeName(ratingPreference.scope)} ${selectedScore} / 10 · 查看分项 ↗`;
   $('rating-source-date').textContent = catalog.ratingSource ? `官方客户端评分 · ${catalog.ratingSource.versionTime.slice(0,10)}` : '暂无官方评分数据';
-  reconcileKeyedHTML($('general-grid'), rows.length ? rows.map(c => `<button type="button" class="general-card${selected?.key === c.key ? ' selected' : ''}" data-key="${escape(c.key)}" data-faction="${escape(c.faction)}" aria-label="选择${escape(c.name)}，${ratingValue(c, ratingPreference.scope) === null ? "评分待收录" : `${escape(ratingScopeName(ratingPreference.scope))}官方评分${ratingValue(c, ratingPreference.scope)}分`}" aria-pressed="${selected?.key === c.key}">${portraits[c.id] ? `<img class="card-portrait" src="./sgs/portraits/${portraits[c.id].file}" alt="" width="192" height="256" loading="lazy" decoding="async">` : ''}<span class="card-mark" aria-hidden="true">${factionNames[c.faction] || '将'}</span><span class="card-faction">${factionNames[c.faction] || c.faction}</span><span class="card-hp">${c.hp}${c.maxHp !== c.hp ? '/' + c.maxHp : ''} 体力</span><span class="card-name${text(c.name).length > 4 ? ' long' : ''}">${escape(displayName(c.name))}</span>${favorites.has(c.key) ? '<span class="card-star" aria-label="已收藏">★</span>' : ''}<span class="card-score" data-missing="${ratingValue(c, ratingPreference.scope) === null}" title="${escape(ratingScopeName(ratingPreference.scope))}官方评分">${ratingValue(c, ratingPreference.scope) === null ? '评分待收录' : `${ratingValue(c, ratingPreference.scope)}分`}</span><span class="card-pack" title="${escape(c.groups[0]?.name || packName(c.pack))}">${escape(c.browsePack ? browsePackName(c.browsePack) : c.groups[0]?.name || packName(c.pack))}</span></button>`).join('') : '<div class="empty">没有找到符合条件的武将<button id="empty-reset">清除筛选，重新点将</button></div>', 'data-key', document);
+  reconcileKeyedHTML($('general-grid'), rows.length ? rows.map(c => {
+    const skill = query && searchIndex.get(c).skills.get(query);
+    const pack = c.groups[0]?.name || packName(c.pack);
+    const label = skill ? `技·${skill}` : c.browsePack ? browsePackName(c.browsePack) : pack;
+    return `<button type="button" class="general-card${selected?.key === c.key ? ' selected' : ''}" data-key="${escape(c.key)}" data-faction="${escape(c.faction)}" aria-label="选择${escape(c.name)}${skill ? `，初始技能${escape(skill)}` : ''}，${ratingValue(c, ratingPreference.scope) === null ? "评分待收录" : `${escape(ratingScopeName(ratingPreference.scope))}官方评分${ratingValue(c, ratingPreference.scope)}分`}" aria-pressed="${selected?.key === c.key}">${portraits[c.id] ? `<img class="card-portrait" src="./sgs/portraits/${portraits[c.id].file}" alt="" width="192" height="256" loading="lazy" decoding="async">` : ''}<span class="card-mark" aria-hidden="true">${factionNames[c.faction] || '将'}</span>
+      <span class="card-faction">${factionNames[c.faction] || c.faction}</span>
+      <span class="card-hp">${c.hp}${c.maxHp !== c.hp ? '/' + c.maxHp : ''} 体力</span>
+      <span class="card-name${text(c.name).length > 4 ? ' long' : ''}">${escape(displayName(c.name))}</span>${favorites.has(c.key) ? '<span class="card-star" aria-label="已收藏">★</span>' : ''}<span class="card-score" data-missing="${ratingValue(c, ratingPreference.scope) === null}" title="${escape(ratingScopeName(ratingPreference.scope))}官方评分">${ratingValue(c, ratingPreference.scope) === null ? '评分待收录' : `${ratingValue(c, ratingPreference.scope)}分`}</span>
+      <span class="card-pack${skill ? ' skill-hit' : ''}" title="${escape(pack)}">${escape(label)}</span></button>`;
+  }).join('') : '<div class="empty">没有找到符合条件的武将<button id="empty-reset">清除筛选，重新点将</button></div>', 'data-key', document);
   $('previous').disabled = currentPage <= 1; $('next').disabled = currentPage >= pages;
   $('random-general').disabled = catalogState !== 'ready' || !results.length;
   $('page-number').textContent = `${currentPage} / ${pages}`;
@@ -348,7 +379,7 @@ function init() {
     } });
     catalog = assets.catalog; portraits = assets.portraits;
     recent = createRecentGenerals(catalog.characters);
-    catalog.characters.forEach(c => c.searchText = text([c.name,c.id,...(c.searchAliases || []),...c.skills.flatMap(s => [s.name,s.help?.text || s.description,...(s.help?.terms || []).map(t => t.name)])].join(' ')).toLocaleLowerCase());
+    catalog.characters.forEach(indexCharacter);
     catalog.characters.sort((a,b) => { const rank = c => {const i=preferred.indexOf(c.id);return i<0?999:i}; return compareBrowseCharacters(a,b) || rank(a)-rank(b) || text(a.name).localeCompare(text(b.name),'zh-CN'); });
     $('total-count').textContent = catalog.characters.length.toLocaleString('zh-CN');
     $('pack').innerHTML = '<option value="all">全部原始包</option>' + catalog.packs.map(p => `<option value="${escape(p.id)}">${escape(p.name)} · ${p.characterCount}</option>`).join('');

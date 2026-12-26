@@ -64,8 +64,8 @@
         "JS 语法、相关测试、全部回归、生产构建、父会话浏览器检查和独立审查通过。"
       ],
       "priority": 3,
-      "passes": false,
-      "notes": "",
+      "passes": true,
+      "notes": "默认点将搜索按匹配类型稳定分组，只有初始技能精确匹配显示标记。大厅 37 项、全量 379 项、正式构建、3019 项本地 HTTP 资源和 453 条静默解码通过，独立审查 R1 通过。",
       "ownedPaths": [
         "apps/core/sgs/lobby.js",
         "apps/core/sgs/lobby-layout.css",

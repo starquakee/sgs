@@ -513,6 +513,44 @@ test('history distinguishes loading, failed and removed catalog versions and rec
 });
 
 const realRoster = JSON.parse(await readFile(new URL('../../apps/core/sgs/roster.json', import.meta.url), 'utf8')).characters;
+test('default search promotes exact generals and initial skills without dropping mentions or changing selection', async () => {
+  const app = await lobby({roster: realRoster}), e = app.elements;
+  const search = value => { e.search.value = value; e.search.emit('input'); };
+  const initial = app.visible();
+  search(' 龙胆 ');
+  assert.deepEqual(app.visible(), ['standard:zhaoyun', 'refresh:re_zhaoyun', 'xianding:dc_zhaoxiang', 'sp2:tongyuan']);
+  const labeled = () => [...e['general-grid'].innerHTML.matchAll(/data-key="([^"]+)"[^>]*aria-label="[^"]*初始技能龙胆/g)].map(m => m[1]);
+  assert.deepEqual(labeled(), ['standard:zhaoyun', 'refresh:re_zhaoyun']);
+  e['sort-order'].value = 'high'; e['sort-order'].emit('change');
+  assert.deepEqual(app.visible(), ['xianding:dc_zhaoxiang', 'sp2:tongyuan', 'refresh:re_zhaoyun', 'standard:zhaoyun']);
+  assert.deepEqual(labeled(), ['refresh:re_zhaoyun', 'standard:zhaoyun']);
+  e['sort-order'].value = 'default'; e['sort-order'].emit('change');
+  search('关羽'); assert.equal(app.visible()[0], 'standard:guanyu');
+  search('GUANYU'); assert.equal(app.visible()[0], 'standard:guanyu');
+  search(''); assert.deepEqual(app.visible(), initial);
+  assert.doesNotMatch(e['general-grid'].innerHTML, /初始技能|龙胆/);
+  assert.equal(e['launch-general'].textContent, '曹操');
+});
+
+test('search tiers distinguish displayed names, initial skills, partial names and descriptions only in the main roster', async () => {
+  const roster = [
+    {...character('standard', 'caocao'), skills: [{name: '甲', description: '提及龙胆'}]},
+    {...character('standard', 'liubei'), name: '龙胆将军'},
+    {...character('standard', 'sunquan'), skills: [{name: '龙胆'}]},
+    {...character('standard', 'guanyu'), name: '新杀龙胆'},
+  ];
+  const keys = roster.map(c => c.key);
+  const local = storage({'sgs.favorites.v1': JSON.stringify(keys), [recentKey]: JSON.stringify({version:1, keys:keys.slice(1)})});
+  const app = await lobby({roster, local}), e = app.elements;
+  e.search.value = '龙胆'; e.search.emit('input');
+  assert.deepEqual(app.visible(), [...keys].reverse());
+  e.favorites.onclick(); assert.deepEqual(app.visible(), keys);
+  e['recent-generals'].onclick(); assert.deepEqual(app.visible(), keys.slice(1));
+  e['all-generals'].onclick(); assert.deepEqual(app.visible(), [...keys].reverse());
+  e.search.value = ''; e.search.emit('input'); assert.deepEqual(app.visible(), keys);
+  assert.doesNotMatch(e['general-grid'].innerHTML, /初始技能/);
+});
+
 test('real roster defaults to pack ordering and all six tabs filter exact catalog versions', async () => {
   const app = await lobby({roster: realRoster}), e = app.elements;
   const byKey = new Map(realRoster.map(c => [c.key, c]));
